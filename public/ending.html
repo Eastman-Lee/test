@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>나의 i - 졸업식</title>
+  <link rel="stylesheet" href="/style.css"/>
+  <script>
+    const saved = JSON.parse(localStorage.getItem("myi_theme")||"null");
+    if (saved?.palette) {
+      document.documentElement.style.setProperty("--acc1", saved.palette[0]);
+      document.documentElement.style.setProperty("--acc2", saved.palette[1]);
+      document.documentElement.style.setProperty("--acc3", saved.palette[2]);
+    }
+  </script>
+  <style>
+    .ending-container { max-width: 800px; margin: 0 auto; }
+    .ending-header { 
+      text-align: center; 
+      margin-bottom: 48px;
+      background: var(--gradient-primary);
+      border-radius: 24px;
+      padding: 48px 32px;
+      color: white;
+    }
+    .ending-avatar {
+      width: 200px; height: 200px;
+      border-radius: 50%;
+      background: var(--gradient-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 120px;
+      margin: 0 auto 24px;
+      animation: glow 2s ease-in-out infinite alternate;
+    }
+    @keyframes glow {
+      from { box-shadow: 0 0 20px rgba(255,255,255,0.3); }
+      to { box-shadow: 0 0 30px rgba(255,255,255,0.6); }
+    }
+    .ending-narrative {
+      background: var(--panel);
+      border-radius: 20px;
+      padding: 32px;
+      margin: 32px 0;
+      box-shadow: var(--shadow-lg);
+      line-height: 1.8;
+      font-size: 18px;
+    }
+    .ending-card {
+      background: var(--gradient-secondary);
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+      margin: 32px 0;
+      color: white;
+      font-size: 20px;
+      font-weight: 600;
+    }
+    .share-buttons {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      margin: 32px 0;
+    }
+    .share-btn {
+      background: var(--panel);
+      border: 2px solid var(--acc2);
+      border-radius: 12px;
+      padding: 12px 24px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .share-btn:hover {
+      background: var(--acc2);
+      color: white;
+      transform: translateY(-2px);
+    }
+    .confetti {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      background: var(--acc2);
+      animation: confetti-fall 3s linear infinite;
+    }
+    @keyframes confetti-fall {
+      0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+    }
+    .memories-section {
+      margin: 48px 0;
+    }
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+      margin-top: 24px;
+    }
+    .memory-card {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+      transition: all 0.2s ease;
+    }
+    .memory-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <h1 class="brand">나의 i</h1>
+    <div class="card">
+      <div class="ending-avatar" id="avatar">🎓</div>
+      <div class="stats" style="text-align: center; color: white;">
+        <div style="font-size: 18px; font-weight: 600;">졸업 완료!</div>
+        <div style="margin-top: 8px;">모든 성장 단계를 완주했습니다</div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="ending-container">
+      <div class="ending-header">
+        <h1 style="margin: 0 0 16px; font-size: 36px;">🎓 졸업식 🎓</h1>
+        <p style="margin: 0; font-size: 20px; opacity: 0.9;">
+          나의 i와 함께한 성장의 여정이 완성되었습니다
+        </p>
+      </div>
+
+      <div id="loadingMessage" style="text-align: center; padding: 48px;">
+        <div style="font-size: 18px; color: var(--muted);">
+          나의 i가 마지막 메시지를 준비하고 있습니다...
+        </div>
+      </div>
+
+      <div id="endingContent" style="display: none;">
+        <div class="ending-narrative" id="narrative">
+          <!-- 엔딩 내러티브가 여기에 표시됩니다 -->
+        </div>
+
+        <div class="ending-card" id="endingCard">
+          <!-- 엔딩 카드 메시지가 여기에 표시됩니다 -->
+        </div>
+
+        <div class="share-buttons">
+          <button class="share-btn" onclick="shareToTwitter()">
+            🐦 트위터 공유
+          </button>
+          <button class="share-btn" onclick="shareToFacebook()">
+            📘 페이스북 공유
+          </button>
+          <button class="share-btn" onclick="copyToClipboard()">
+            📋 링크 복사
+          </button>
+        </div>
+
+        <div class="memories-section">
+          <h3 style="text-align: center; margin-bottom: 16px;">💝 함께한 추억들</h3>
+          <div class="memory-grid" id="memoriesGrid">
+            <!-- 추억 카드들이 여기에 표시됩니다 -->
+          </div>
+        </div>
+
+        <div style="text-align: center; margin: 48px 0;">
+          <button class="btn primary" onclick="startNewJourney()" style="padding: 16px 32px; font-size: 18px;">
+            🌟 새로운 여정 시작하기
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const userId = localStorage.getItem("myi_user") || "";
+
+async function loadEnding() {
+  try {
+    const response = await fetch('/chat/ending', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId })
+    });
+    
+    const data = await response.json();
+    if (data.narrative && data.card) {
+      displayEnding(data);
+    }
+  } catch (error) {
+    console.error('엔딩 로드 실패:', error);
+    document.getElementById('loadingMessage').innerHTML = 
+      '<div style="color: var(--danger);">엔딩을 불러오는데 실패했습니다.</div>';
+  }
+}
+
+function displayEnding(data) {
+  document.getElementById('loadingMessage').style.display = 'none';
+  document.getElementById('endingContent').style.display = 'block';
+  
+  // 내러티브 표시
+  document.getElementById('narrative').innerHTML = 
+    data.narrative.split('\n').map(paragraph => 
+      paragraph.trim() ? `<p>${paragraph}</p>` : ''
+    ).join('');
+  
+  // 카드 메시지 표시
+  document.getElementById('endingCard').textContent = data.card;
+  
+  // 색상 테마 업데이트
+  if (data.palette) {
+    document.documentElement.style.setProperty("--acc1", data.palette[0]);
+    document.documentElement.style.setProperty("--acc2", data.palette[1]);
+    document.documentElement.style.setProperty("--acc3", data.palette[2]);
+  }
+  
+  // 추억 로드
+  loadMemories();
+  
+  // 축하 효과
+  createConfetti();
+}
+
+async function loadMemories() {
+  try {
+    const response = await fetch('/chat/memory-album', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId })
+    });
+    
+    const data = await response.json();
+    if (data.memories && data.memories.length > 0) {
+      displayMemories(data.memories);
+    }
+  } catch (error) {
+    console.error('추억 로드 실패:', error);
+  }
+}
+
+function displayMemories(memories) {
+  const memoriesGrid = document.getElementById('memoriesGrid');
+  memoriesGrid.innerHTML = memories.slice(-6).map(memory => `
+    <div class="memory-card">
+      <h4 style="margin: 0 0 8px; color: var(--text);">${memory.title}</h4>
+      <p style="margin: 0 0 8px; color: var(--muted); font-size: 14px;">${memory.content}</p>
+      <div style="font-size: 12px; color: var(--muted);">${new Date(memory.date).toLocaleDateString()}</div>
+    </div>
+  `).join('');
+}
+
+function createConfetti() {
+  const colors = ['#FFB6C1', '#98FB98', '#87CEEB', '#DDA0DD', '#F0E68C'];
+  
+  for (let i = 0; i < 50; i++) {
+    setTimeout(() => {
+      const confetti = document.createElement('div');
+      confetti.className = 'confetti';
+      confetti.style.left = Math.random() * 100 + 'vw';
+      confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+      confetti.style.animationDelay = Math.random() * 3 + 's';
+      confetti.style.animationDuration = (Math.random() * 3 + 2) + 's';
+      
+      document.body.appendChild(confetti);
+      
+      setTimeout(() => confetti.remove(), 5000);
+    }, i * 100);
+  }
+}
+
+function shareToTwitter() {
+  const text = encodeURIComponent(document.getElementById('endingCard').textContent);
+  const url = encodeURIComponent(window.location.href);
+  window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, '_blank');
+}
+
+function shareToFacebook() {
+  const url = encodeURIComponent(window.location.href);
+  window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, '_blank');
+}
+
+async function copyToClipboard() {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    alert('링크가 복사되었습니다!');
+  } catch (error) {
+    console.error('복사 실패:', error);
+    alert('링크 복사에 실패했습니다.');
+  }
+}
+
+function startNewJourney() {
+  if (confirm('정말로 새로운 여정을 시작하시겠습니까? 현재 진행상황은 초기화됩니다.')) {
+    localStorage.removeItem('myi_user');
+    localStorage.removeItem('myi_theme');
+    location.href = '/index.html';
+  }
+}
+
+// 페이지 로드 시 엔딩 로드
+loadEnding();
+</script>
+</body>
+</html>

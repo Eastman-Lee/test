@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>나의 i - 대화</title>
+  <link rel="stylesheet" href="/style.css"/>
+  <style>
+    .overlay{position:fixed;inset:0;background:rgba(255,255,255,.7);display:none;align-items:center;justify-content:center;z-index:30}
+    .spinner{width:40px;height:40px;border-radius:50%;border:4px solid #e5e7eb;border-top-color:var(--acc2);animation:spin 1s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .thinking{margin-top:10px;color:#6b7280;font-weight:600;text-align:center}
+    .thinking-dots{text-align:center;margin-top:8px}
+    .thinking-dots span{animation:dot-bounce 1.4s infinite ease-in-out both;color:#6b7280;font-size:20px}
+    .thinking-dots span:nth-child(1){animation-delay:-0.32s}
+    .thinking-dots span:nth-child(2){animation-delay:-0.16s}
+    @keyframes dot-bounce{0%,80%,100%{transform:scale(0);opacity:0.5}40%{transform:scale(1);opacity:1}}
+    .loading-content{text-align:center;background:var(--panel);padding:32px;border-radius:20px;box-shadow:var(--shadow-lg)}
+  </style>
+  <script>
+    const saved = JSON.parse(localStorage.getItem("myi_theme")||"null");
+    if (saved?.palette) {
+      document.documentElement.style.setProperty("--acc1", saved.palette[0]);
+      document.documentElement.style.setProperty("--acc2", saved.palette[1]);
+      document.documentElement.style.setProperty("--acc3", saved.palette[2]);
+    }
+  </script>
+</head>
+<body>
+<div class="overlay" id="ov">
+  <div class="loading-content">
+    <div class="spinner" style="margin:auto"></div>
+    <div class="thinking">나의 i가 생각 중입니다...</div>
+    <div class="thinking-dots">
+      <span>.</span><span>.</span><span>.</span>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <aside class="side">
+    <h1 class="brand">나의 i</h1>
+    <div class="card">
+      <div id="avatar" class="avatar">🙂</div>
+      <div class="stats">
+        <div>Stage: <b id="stage">infant</b></div>
+        <div>XP: <b id="xp">0</b></div>
+        <div class="bar"><div id="bar"></div></div>
+        <div id="gradHint" class="stats" style="margin-top:6px;display:none">졸업 진행: <b id="gturn">0</b>/10</div>
+        
+        <!-- 성장 단계 표시 -->
+        <div class="stage-indicator" style="margin-top:12px">
+          <div class="stage-dot" data-stage="infant" title="아기">👶</div>
+          <div class="stage-dot" data-stage="toddler" title="유아">🧒</div>
+          <div class="stage-dot" data-stage="child" title="어린이">👦</div>
+          <div class="stage-dot" data-stage="teen" title="청소년">🧑</div>
+          <div class="stage-dot" data-stage="graduate" title="졸업">🎓</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 현재 퀘스트 -->
+    <div id="questCard" class="quest-card" style="display:none">
+      <h4>오늘의 미션</h4>
+      <div id="questContent"></div>
+    </div>
+    
+    <div class="panel">
+      <button class="btn" id="btn-quest">새 미션 받기</button>
+      <button class="btn" id="btn-report">성장 리포트</button>
+      <button class="btn" id="btn-memories">추억첩</button>
+      <a class="btn" href="/index.html">처음으로</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="chatwrap card">
+      <div id="chat" class="chat"></div>
+      <div class="composer">
+        <input id="msg" placeholder="오늘 하루는 어땠어?"/>
+        <button id="send" class="btn primary">보내기</button>
+      </div>
+    </div>
+    <div class="kit">
+      <div id="quizBox" class="box" style="display:none"></div>
+      <div id="reportBox" class="box" style="display:none">
+        <h4>성장 리포트</h4>
+        <div id="reportContent"></div>
+      </div>
+      <div id="memoriesBox" class="box" style="display:none">
+        <h4>추억첩</h4>
+        <div id="memoriesContent"></div>
+      </div>
+      <div id="achievementsBox" class="box" style="display:none">
+        <h4>성취</h4>
+        <div id="achievementsContent"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const userId = localStorage.getItem("myi_user") || "";
+const chat = document.getElementById("chat");
+const input = document.getElementById("msg");
+const send = document.getElementById("send");
+const stageEl = document.getElementById("stage");
+const xpEl = document.getElementById("xp");
+const barEl = document.getElementById("bar");
+const avatar = document.getElementById("avatar");
+const gturnEl = document.getElementById("gturn");
+const gradHint = document.getElementById("gradHint");
+const overlay = document.getElementById("ov");
+
+// 새로운 UI 요소들
+const questCard = document.getElementById("questCard");
+const questContent = document.getElementById("questContent");
+const reportBox = document.getElementById("reportBox");
+const reportContent = document.getElementById("reportContent");
+const memoriesBox = document.getElementById("memoriesBox");
+const memoriesContent = document.getElementById("memoriesContent");
+const achievementsBox = document.getElementById("achievementsBox");
+const achievementsContent = document.getElementById("achievementsContent");
+
+// 버튼들
+const btnQuest = document.getElementById("btn-quest");
+const btnReport = document.getElementById("btn-report");
+const btnMemories = document.getElementById("btn-memories");
+
+function push(role, text, nodeId){
+  let div = nodeId ? document.getElementById(nodeId) : null;
+  if (!div) {
+    div=document.createElement("div");
+    if (nodeId) div.id=nodeId;
+    div.className="msg "+(role==="me"?"me":"ai");
+    chat.appendChild(div);
+  }
+  div.textContent=text;
+  chat.scrollTop=chat.scrollHeight;
+}
+function setHUD(state){
+  stageEl.textContent = state.stage ?? stageEl.textContent;
+  xpEl.textContent = state.xp ?? xpEl.textContent;
+  barEl.style.width = ((state.level_turns ?? 0) * 10) + "%";
+  
+  if (state.stage === "graduate") {
+    gradHint.style.display = "block";
+    gturnEl.textContent = state.grad_turns ?? 0;
+  } else {
+    gradHint.style.display = "none";
+  }
+  
+  // 아바타 업데이트
+  const mood = state.avatar?.mood || "smile";
+  const expression = state.avatar?.expression || "🙂";
+  avatar.textContent = expression;
+  avatar.className = `avatar ${state.stage}`;
+  
+  // 성장 단계 표시 업데이트
+  updateStageIndicator(state.stage);
+  
+  // 색상 테마 업데이트
+  if (state.palette?.length){
+    document.documentElement.style.setProperty("--acc1", state.palette[0]);
+    document.documentElement.style.setProperty("--acc2", state.palette[1]);
+    document.documentElement.style.setProperty("--acc3", state.palette[2]);
+    localStorage.setItem("myi_theme", JSON.stringify({palette: state.palette}));
+  }
+  
+  // 퀘스트 표시
+  if (state.current_quest) {
+    updateQuestDisplay(state.current_quest);
+  }
+  
+  // 성취 표시
+  if (state.achievements) {
+    updateAchievementsDisplay(state.achievements);
+  }
+}
+
+function updateStageIndicator(currentStage) {
+  const stages = ["infant", "toddler", "child", "teen", "graduate"];
+  const dots = document.querySelectorAll(".stage-dot");
+  
+  dots.forEach((dot, index) => {
+    const stage = stages[index];
+    dot.classList.remove("active", "completed");
+    
+    if (stage === currentStage) {
+      dot.classList.add("active");
+    } else if (stages.indexOf(stage) < stages.indexOf(currentStage)) {
+      dot.classList.add("completed");
+    }
+  });
+}
+
+function updateQuestDisplay(quest) {
+  if (!quest || quest.completed) {
+    questCard.style.display = "none";
+    return;
+  }
+  
+  questCard.style.display = "block";
+  questCard.classList.remove("completed");
+  
+  questContent.innerHTML = `
+    <div style="margin-bottom:8px"><strong>${quest.title}</strong></div>
+    <div style="color:var(--muted);font-size:14px">${quest.description}</div>
+    <div style="margin-top:8px;font-size:12px;color:var(--success)">
+      보상: +${quest.reward.xp} XP, ${quest.reward.item.name}
+    </div>
+  `;
+}
+
+function updateAchievementsDisplay(achievements) {
+  if (!achievements || achievements.length === 0) return;
+  
+  achievementsContent.innerHTML = achievements.map(achievement => `
+    <div class="achievement">
+      <div class="achievement-icon">${achievement.icon || "🏆"}</div>
+      <div class="achievement-content">
+        <div class="achievement-title">${achievement.title}</div>
+        <div class="achievement-desc">${achievement.description}</div>
+      </div>
+    </div>
+  `).join("");
+}
+
+// 유저 아이디가 없으면 온보딩으로 이동
+if (!userId) {
+  alert("먼저 AI 아이를 만들어주세요! 시작 화면으로 이동합니다.");
+  location.href = "/index.html";
+}
+
+async function streamTurn(msg){
+  push("me", msg);
+  input.value="";
+  overlay.style.display="flex";
+
+  const nodeId = "stream-"+Date.now();
+  push("ai", "", nodeId);
+
+  // 스트리밍 시작 알림
+  const thinkingMessages = [
+    "생각하고 있어요...",
+    "답변을 준비 중이에요...",
+    "잠시만 기다려주세요..."
+  ];
+  const randomMessage = thinkingMessages[Math.floor(Math.random() * thinkingMessages.length)];
+  document.querySelector(".thinking").textContent = randomMessage;
+
+  const url = `/chat/stream-turn?uid=${encodeURIComponent(userId)}&q=${encodeURIComponent(msg)}`;
+
+  // 타임아웃 컨트롤러 (네트워크 지연 대응)
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 30000);
+  let resp;
+  try {
+    resp = await fetch(url, { signal: ctrl.signal, headers: { "Accept": "text/event-stream" } });
+  } catch (e) {
+    overlay.style.display = "none";
+    showNotification("연결 실패", "네트워크 상태를 확인해주세요.");
+    return;
+  }
+  clearTimeout(t);
+
+  if (!resp.ok || !resp.body) {
+    overlay.style.display = "none";
+    showNotification("요청 실패", `서버 응답 오류 (${resp.status||"network"})`);
+    return;
+  }
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buf = "";
+  let isStreaming = false;
+
+  try {
+    while(true){
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const parts = buf.split("\n\n");
+      buf = parts.pop() || "";
+      for (const part of parts){
+        if (!part.startsWith("data:")) continue;
+        const dataStr = part.slice(5).trim();
+        if (dataStr === "[DONE]") continue;
+        
+        try {
+          const evt = JSON.parse(dataStr);
+          if (evt.type === "delta"){
+            if (!isStreaming) {
+              isStreaming = true;
+              overlay.style.display="none"; // 스트리밍 시작되면 로딩 숨김
+            }
+            const cur = document.getElementById(nodeId)?.textContent || "";
+            push("ai", cur + (evt.text || ""), nodeId);
+          } else if (evt.type === "final"){
+            setHUD(evt.payload || {});
+            overlay.style.display="none";
+            
+            // 퀘스트 완료 알림
+            if (evt.payload?.quest_completed) {
+              showNotification("🎉 미션 완료!", "보상을 받았습니다!");
+            }
+            
+            if (evt.payload?.redirect) {
+              overlay.style.display="flex";
+              document.querySelector(".thinking").textContent = "페이지를 이동합니다...";
+              setTimeout(() => {
+                location.href = evt.payload.redirect;
+              }, 1000);
+              return;
+            }
+          } else if (evt.type === "error") {
+            overlay.style.display="none";
+            showNotification("오류", evt.message || "연결에 문제가 발생했습니다.");
+          }
+        } catch (parseError) {
+          console.error("JSON 파싱 에러:", parseError);
+        }
+      }
+    }
+  } catch (readErr) {
+    overlay.style.display = "none";
+    showNotification("스트리밍 중단", "연결이 끊어졌어요. 다시 시도해 주세요.");
+  }
+  overlay.style.display="none";
+}
+
+// 유틸리티 함수들
+function showNotification(title, message) {
+  const notification = document.createElement("div");
+  notification.style.cssText = `
+    position: fixed; top: 20px; right: 20px; z-index: 1000;
+    background: var(--success); color: white; padding: 16px;
+    border-radius: 12px; box-shadow: var(--shadow-lg);
+    max-width: 300px; animation: slideIn 0.3s ease;
+  `;
+  notification.innerHTML = `
+    <div style="font-weight: 600; margin-bottom: 4px">${title}</div>
+    <div style="font-size: 14px">${message}</div>
+  `;
+  
+  document.body.appendChild(notification);
+  setTimeout(() => {
+    notification.style.animation = "slideOut 0.3s ease";
+    setTimeout(() => notification.remove(), 300);
+  }, 3000);
+}
+
+async function loadDailyQuest() {
+  try {
+    const response = await fetch("/chat/daily-quest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId })
+    });
+    const data = await response.json();
+    if (data.quest) {
+      updateQuestDisplay(data.quest);
+      showNotification("새 미션!", data.quest.title);
+    }
+  } catch (error) {
+    console.error("퀘스트 로드 실패:", error);
+  }
+}
+
+async function loadReport() {
+  try {
+    const response = await fetch("/chat/report", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId })
+    });
+    const data = await response.json();
+    if (data.report) {
+      displayReport(data.report);
+    }
+  } catch (error) {
+    console.error("리포트 로드 실패:", error);
+  }
+}
+
+async function loadMemories() {
+  try {
+    const response = await fetch("/chat/memory-album", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId })
+    });
+    const data = await response.json();
+    if (data.memories) {
+      displayMemories(data.memories);
+    }
+  } catch (error) {
+    console.error("추억첩 로드 실패:", error);
+  }
+}
+
+function displayReport(report) {
+  reportContent.innerHTML = `
+    <div style="margin-bottom: 16px">
+      <h5>요약</h5>
+      <p style="color: var(--muted); margin: 8px 0">${report.summary}</p>
+    </div>
+    
+    <div style="margin-bottom: 16px">
+      <h5>감정 분석</h5>
+      <div class="emotion-chart">
+        <div class="emotion-bar joy" style="height: ${(report.emotions.joy * 100).toFixed(1)}%"></div>
+        <div class="emotion-bar sad" style="height: ${(report.emotions.sad * 100).toFixed(1)}%"></div>
+        <div class="emotion-bar anger" style="height: ${(report.emotions.anger * 100).toFixed(1)}%"></div>
+        <div class="emotion-bar fear" style="height: ${(report.emotions.fear * 100).toFixed(1)}%"></div>
+        <div class="emotion-bar neutral" style="height: ${(report.emotions.neutral * 100).toFixed(1)}%"></div>
+      </div>
+    </div>
+    
+    <div style="margin-bottom: 16px">
+      <h5>언어 패턴</h5>
+      <div style="color: var(--muted); font-size: 14px">
+        공격성: ${(report.language.aggressiveness * 100).toFixed(1)}%<br>
+        부정성: ${(report.language.negativity * 100).toFixed(1)}%
+      </div>
+    </div>
+    
+    <div>
+      <h5>조언</h5>
+      <p style="color: var(--muted); margin: 8px 0">${report.advice}</p>
+    </div>
+  `;
+  
+  reportBox.style.display = "block";
+  memoriesBox.style.display = "none";
+  achievementsBox.style.display = "none";
+}
+
+function displayMemories(memories) {
+  if (memories.length === 0) {
+    memoriesContent.innerHTML = "<p style='color: var(--muted); text-align: center'>아직 추억이 없습니다.</p>";
+  } else {
+    memoriesContent.innerHTML = memories.map(memory => `
+      <div class="memory-item">
+        <div class="memory-title">${memory.title}</div>
+        <div class="memory-content">${memory.content}</div>
+        <div class="memory-date">${new Date(memory.date).toLocaleDateString()}</div>
+      </div>
+    `).join("");
+  }
+  
+  memoriesBox.style.display = "block";
+  reportBox.style.display = "none";
+  achievementsBox.style.display = "none";
+}
+
+// 이벤트 리스너
+send.addEventListener("click", ()=> input.value.trim() && streamTurn(input.value.trim()));
+input.addEventListener("keydown",(e)=>{ if(e.key==="Enter"){e.preventDefault(); send.click();} });
+
+btnQuest.addEventListener("click", loadDailyQuest);
+btnReport.addEventListener("click", loadReport);
+btnMemories.addEventListener("click", loadMemories);
+
+// CSS 애니메이션 추가
+const style = document.createElement("style");
+style.textContent = `
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes slideOut {
+    from { transform: translateX(0); opacity: 1; }
+    to { transform: translateX(100%); opacity: 0; }
+  }
+`;
+document.head.appendChild(style);
+
+push("ai","안녕! 오늘 기분을 한 단어로 알려줄래?");
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>언어 성향 & 조언 - 나의 i</title>
+  <link rel="stylesheet" href="/style.css"/>
+  <script>
+    const saved = JSON.parse(localStorage.getItem("myi_theme")||"null");
+    if (saved?.palette) {
+      document.documentElement.style.setProperty("--acc1", saved.palette[0]);
+      document.documentElement.style.setProperty("--acc2", saved.palette[1]);
+      document.documentElement.style.setProperty("--acc3", saved.palette[2]);
+    }
+  </script>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <h1 class="brand">나의 i</h1>
+    <div class="card"><div class="avatar">📊</div><div class="stats">언어 성향 & 조언</div></div>
+  </aside>
+  <main class="main">
+    <div class="card">
+      <h2 id="title">단계 리포트</h2>
+      <div id="report" class="box"></div>
+      <div style="margin-top:12px">
+        <a class="btn primary" href="/chat.html">다음 단계 시작하기</a>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const params = new URLSearchParams(location.search);
+const userId = params.get("uid"); const stage = params.get("stage");
+document.getElementById("title").textContent = `${stage} 리포트`;
+
+async function loadReport(){
+  const r = await fetch("/chat/report",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({userId})});
+  const { report } = await r.json();
+  const el = document.getElementById("report");
+  el.innerHTML = `
+    <b>요약</b><div>${report.summary}</div>
+    <div style="margin-top:8px">
+      <span class="tag">😀 ${(report.emotions.joy*100).toFixed(0)}%</span>
+      <span class="tag">😢 ${(report.emotions.sad*100).toFixed(0)}%</span>
+      <span class="tag">😠 ${(report.emotions.anger*100).toFixed(0)}%</span>
+      <span class="tag">😨 ${(report.emotions.fear*100).toFixed(0)}%</span>
+      <span class="tag">😐 ${(report.emotions.neutral*100).toFixed(0)}%</span>
+    </div>
+    <div style="margin-top:8px"><b>언어 성향</b> — 공격성 ${(report.language.aggressiveness*100).toFixed(0)}%, 부정성 ${(report.language.negativity*100).toFixed(0)}%</div>
+    <div style="margin-top:6px"><b>말버릇</b>: ${(report.language.catchphrases||[]).join(", ")||"-"}</div>
+    <div style="margin-top:10px"><b>조언</b>: ${report.advice}</div>
+  `;
+}
+loadReport();
+</script>
+</body>
+</html>

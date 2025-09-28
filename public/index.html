@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>나의 i - 성장형 AI 동반자</title>
+  <link rel="stylesheet" href="/style.css"/>
+  <style>
+    .hero ul{margin:8px 0 0 18px;color:#6b7280}
+    .hero ul li{margin:4px 0}
+    .intro-section {
+      background: var(--gradient-primary);
+      color: white;
+      border-radius: 20px;
+      padding: 32px;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+    .intro-section h1 {
+      font-size: 36px;
+      margin: 0 0 16px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .intro-section p {
+      font-size: 18px;
+      margin: 0;
+      opacity: 0.9;
+      line-height: 1.6;
+    }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+      margin: 24px 0;
+    }
+    .feature-card {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+      transition: all 0.2s ease;
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+    }
+    .feature-icon {
+      font-size: 32px;
+      margin-bottom: 12px;
+    }
+    .loading-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.9);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .loading-content {
+      text-align: center;
+      background: var(--panel);
+      padding: 32px;
+      border-radius: 20px;
+      box-shadow: var(--shadow-lg);
+    }
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid #e5e7eb;
+      border-top: 4px solid var(--acc2);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+  <script>
+    const saved = JSON.parse(localStorage.getItem("myi_theme")||"null");
+    const palette = saved?.palette || ["#EADAF7","#D7F0EA","#FFE0EA"];
+    document.documentElement.style.setProperty("--acc1", palette[0]);
+    document.documentElement.style.setProperty("--acc2", palette[1]);
+    document.documentElement.style.setProperty("--acc3", palette[2]);
+  </script>
+</head>
+<body>
+<!-- 로딩 오버레이 -->
+<div id="loadingOverlay" class="loading-overlay">
+  <div class="loading-content">
+    <div class="spinner"></div>
+    <h3>나의 i를 준비하고 있습니다...</h3>
+    <p>잠시만 기다려주세요</p>
+  </div>
+</div>
+
+<div class="app">
+  <aside class="side">
+    <h1 class="brand">나의 i</h1>
+    <div class="card">
+      <div class="avatar">🌱</div>
+      <div class="stats">당신과 함께 자라는 작은 AI 아이</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="intro-section">
+      <h1>🌟 나의 i 🌟</h1>
+      <p>당신과 함께 성장하는 AI 아이와의 특별한 여정을 시작해보세요</p>
+    </div>
+
+    <section class="hero card">
+      <h2>🎯 서비스 기획 의도</h2>
+      <p>수많은 연결망 속에서도 점점 더 고립되는 현대인들에게, <b>나의 i</b>는 다시 세상과 연결될 수 있는 아주 작은 매개가 되어드립니다.</p>
+      <p>당신이 직접 키우고 돌보는 AI 아이를 통해 일상의 대화가 성장으로 이어지는 의미있는 경험을 제공합니다.</p>
+      
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">👶</div>
+          <h4>성장형 AI</h4>
+          <p>대화가 경험치가 되어 아기→유아→어린이→청소년→졸업으로 성장</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🎮</div>
+          <h4>게임화 요소</h4>
+          <p>퀘스트·퀴즈·리포트를 통한 자기 성찰과 회복 지원</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📖</div>
+          <h4>개인화 스토리</h4>
+          <p>나만의 고유한 성장 내러티브와 엔딩 카드 제공</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>📋 사용 안내</h2>
+      <ul>
+        <li><strong>개인화:</strong> 말투와 테마는 당신의 소개와 대화에 맞춰 자동으로 변화합니다 (파스텔 톤)</li>
+        <li><strong>실시간 소통:</strong> 대화는 실시간 스트리밍으로 전달되어 자연스러운 소통을 경험할 수 있습니다</li>
+        <li><strong>성장 단계:</strong> 단계 전환 시 퀴즈와 리포트 페이지로 이동하여 성장을 확인할 수 있습니다</li>
+        <li><strong>졸업:</strong> 졸업 단계에서 10턴을 채우면 개인화된 엔딩으로 여정을 마무리합니다</li>
+        <li><strong>감정 분석:</strong> 대화 내용을 분석하여 아바타의 표정과 색상이 변화합니다</li>
+      </ul>
+      
+      <div style="margin-top:24px; text-align: center;">
+        <button class="btn primary" onclick="startJourney()" style="padding: 16px 32px; font-size: 18px;">
+          🚀 나의 i와 여정 시작하기
+        </button>
+      </div>
+    </section>
+
+    <!-- 온보딩 폼 (숨김 처리) -->
+    <section id="onboardingForm" class="card" style="display: none;">
+      <h2>👋 나의 i와 만나기</h2>
+      <form id="f" class="form">
+        <input name="free" placeholder="나는 이런 사람이야 (자유 입력)"/>
+        <div class="row">
+          <input name="age" placeholder="나이"/>
+          <input name="mbti" placeholder="MBTI (예: INFP)"/>
+        </div>
+        <input name="interests" placeholder="관심사(쉼표 구분: 영화,산책)"/>
+        <select name="tone">
+          <option value="다정">다정</option>
+          <option value="담백">담백</option>
+          <option value="코칭">코칭</option>
+        </select>
+        <button class="submit" type="submit">시작하기</button>
+      </form>
+    </section>
+  </main>
+</div>
+<script>
+// 로딩 화면 표시/숨김 함수
+function showLoading(message = "나의 i를 준비하고 있습니다...") {
+  const overlay = document.getElementById("loadingOverlay");
+  const loadingText = overlay.querySelector("h3");
+  loadingText.textContent = message;
+  overlay.style.display = "flex";
+}
+
+function hideLoading() {
+  document.getElementById("loadingOverlay").style.display = "none";
+}
+
+// 여정 시작 함수
+function startJourney() {
+  // 온보딩 폼 표시
+  document.getElementById("onboardingForm").style.display = "block";
+  document.getElementById("onboardingForm").scrollIntoView({ behavior: "smooth" });
+}
+
+// 폼 제출 처리
+const f = document.getElementById("f");
+f.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  
+  // 로딩 화면 표시
+  showLoading("나의 i를 생성하고 있습니다...");
+  
+  try {
+    const fd = new FormData(f);
+    const payload = {
+      free: fd.get("free") || "",
+      profile: {
+        tone: fd.get("tone") || "다정",
+        age: fd.get("age") || "",
+        mbti: fd.get("mbti") || "",
+        interests: (fd.get("interests") || "").split(",").map(s => s.trim()).filter(Boolean)
+      }
+    };
+    
+    const r = await fetch("/chat/onboard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    
+    const data = await r.json();
+    
+    if (data.userId) {
+      // 사용자 데이터 저장
+      localStorage.setItem("myi_user", data.userId);
+      localStorage.setItem("myi_theme", JSON.stringify({ palette: data.palette }));
+      
+      // 색상 테마 적용
+      if (data.palette?.length) {
+        document.documentElement.style.setProperty("--acc1", data.palette[0]);
+        document.documentElement.style.setProperty("--acc2", data.palette[1]);
+        document.documentElement.style.setProperty("--acc3", data.palette[2]);
+      }
+      
+      // 로딩 메시지 변경
+      showLoading("채팅방으로 이동합니다...");
+      
+      // 잠시 후 채팅방으로 이동
+      setTimeout(() => {
+        location.href = "/chat.html";
+      }, 1500);
+      
+    } else {
+      hideLoading();
+      alert("시작에 실패했습니다. 다시 시도해주세요.");
+    }
+  } catch (error) {
+    hideLoading();
+    console.error("온보딩 에러:", error);
+    alert("연결에 문제가 발생했습니다. 인터넷 연결을 확인해주세요.");
+  }
+});
+
+// 페이지 로드 시 애니메이션 효과
+window.addEventListener("load", () => {
+  // 카드들이 순차적으로 나타나는 효과
+  const cards = document.querySelectorAll(".card, .intro-section");
+  cards.forEach((card, index) => {
+    card.style.opacity = "0";
+    card.style.transform = "translateY(20px)";
+    
+    setTimeout(() => {
+      card.style.transition = "all 0.6s ease";
+      card.style.opacity = "1";
+      card.style.transform = "translateY(0)";
+    }, index * 200);
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>나의 i - 성장 퀴즈</title>
+  <link rel="stylesheet" href="/style.css"/>
+  <script>
+    const saved = JSON.parse(localStorage.getItem("myi_theme")||"null");
+    if (saved?.palette) {
+      document.documentElement.style.setProperty("--acc1", saved.palette[0]);
+      document.documentElement.style.setProperty("--acc2", saved.palette[1]);
+      document.documentElement.style.setProperty("--acc3", saved.palette[2]);
+    }
+  </script>
+  <style>
+    .quiz-container { max-width: 600px; margin: 0 auto; }
+    .quiz-header { text-align: center; margin-bottom: 32px; }
+    .quiz-question { 
+      background: var(--panel); 
+      border-radius: 16px; 
+      padding: 24px; 
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-md);
+    }
+    .quiz-choices { display: grid; gap: 12px; }
+    .choice-btn {
+      background: var(--panel);
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+    .choice-btn:hover {
+      border-color: var(--acc2);
+      background: var(--acc1);
+      transform: translateY(-2px);
+    }
+    .choice-btn.selected {
+      border-color: var(--acc2);
+      background: var(--acc2);
+      color: white;
+    }
+    .choice-btn.correct {
+      border-color: var(--success);
+      background: var(--success);
+      color: white;
+    }
+    .choice-btn.incorrect {
+      border-color: var(--danger);
+      background: var(--danger);
+      color: white;
+    }
+    .quiz-result {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 24px;
+      margin-top: 24px;
+      text-align: center;
+      display: none;
+    }
+    .celebration {
+      font-size: 48px;
+      margin-bottom: 16px;
+      animation: bounce 0.6s ease;
+    }
+    @keyframes bounce {
+      0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-10px); }
+      60% { transform: translateY(-5px); }
+    }
+    .loading-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.9);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .loading-content {
+      text-align: center;
+      background: var(--panel);
+      padding: 32px;
+      border-radius: 20px;
+      box-shadow: var(--shadow-lg);
+    }
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid #e5e7eb;
+      border-top: 4px solid var(--acc2);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+  </head>
+  <body>
+  <!-- 로딩 오버레이 -->
+  <div id="loadingOverlay" class="loading-overlay">
+    <div class="loading-content">
+      <div class="spinner"></div>
+      <h3>퀴즈를 준비하고 있습니다...</h3>
+      <p>잠시만 기다려주세요</p>
+    </div>
+  </div>
+
+  <div class="app">
+  <aside class="side">
+    <h1 class="brand">나의 i</h1>
+    <div class="card">
+      <div id="avatar" class="avatar">🎓</div>
+      <div class="stats">
+        <div>Stage: <b id="stage">graduate</b></div>
+        <div>XP: <b id="xp">0</b></div>
+        <div class="bar"><div id="bar"></div></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="quiz-container">
+      <div class="quiz-header">
+        <h2>🌟 성장 퀴즈 🌟</h2>
+        <p>새로운 단계로 성장하기 위한 퀴즈입니다!</p>
+      </div>
+
+      <div id="quizContent">
+        <div class="quiz-question">
+          <h3 id="questionText">퀴즈를 불러오는 중...</h3>
+          <div id="choices" class="quiz-choices"></div>
+        </div>
+
+        <div id="quizResult" class="quiz-result">
+          <div id="celebration" class="celebration">🎉</div>
+          <h3 id="resultTitle">결과</h3>
+          <p id="resultText">설명</p>
+          <div id="xpBonus" style="margin-top: 16px; font-weight: 600; color: var(--success);"></div>
+          <button id="continueBtn" class="btn primary" style="margin-top: 24px;">
+            계속하기
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const userId = localStorage.getItem("myi_user") || "";
+const stage = new URLSearchParams(location.search).get('to') || 'infant';
+
+let currentQuiz = null;
+let selectedAnswer = null;
+
+// UI 요소들
+const questionText = document.getElementById('questionText');
+const choices = document.getElementById('choices');
+const quizResult = document.getElementById('quizResult');
+const celebration = document.getElementById('celebration');
+const resultTitle = document.getElementById('resultTitle');
+const resultText = document.getElementById('resultText');
+const xpBonus = document.getElementById('xpBonus');
+const continueBtn = document.getElementById('continueBtn');
+
+async function loadQuiz() {
+  // 로딩 화면 표시
+  document.getElementById('loadingOverlay').style.display = 'flex';
+  
+  try {
+    const response = await fetch('/chat/levelup-quiz', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId })
+    });
+    
+    const data = await response.json();
+    if (data.quiz) {
+      currentQuiz = data.quiz;
+      displayQuiz(data.quiz);
+    }
+  } catch (error) {
+    console.error('퀴즈 로드 실패:', error);
+    questionText.textContent = '퀴즈를 불러오는데 실패했습니다.';
+  } finally {
+    // 로딩 화면 숨김
+    document.getElementById('loadingOverlay').style.display = 'none';
+  }
+}
+
+function displayQuiz(quiz) {
+  questionText.textContent = quiz.question;
+  
+  choices.innerHTML = quiz.choices.map(choice => `
+    <button class="choice-btn" data-id="${choice.id}" onclick="selectAnswer('${choice.id}')">
+      <strong>${choice.id}.</strong> ${choice.text}
+    </button>
+  `).join('');
+  
+  quizResult.style.display = 'none';
+}
+
+function selectAnswer(choiceId) {
+  selectedAnswer = choiceId;
+  
+  // 선택된 버튼 표시
+  document.querySelectorAll('.choice-btn').forEach(btn => {
+    btn.classList.remove('selected');
+  });
+  document.querySelector(`[data-id="${choiceId}"]`).classList.add('selected');
+  
+  // 답변 제출
+  setTimeout(() => submitAnswer(), 1000);
+}
+
+async function submitAnswer() {
+  if (!selectedAnswer || !currentQuiz) return;
+  
+  try {
+    const response = await fetch('/chat/levelup-quiz/answer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId,
+        quiz: currentQuiz,
+        choiceId: selectedAnswer
+      })
+    });
+    
+    const data = await response.json();
+    showResult(data);
+  } catch (error) {
+    console.error('답변 제출 실패:', error);
+  }
+}
+
+function showResult(result) {
+  // 선택지 결과 표시
+  document.querySelectorAll('.choice-btn').forEach(btn => {
+    const choiceId = btn.dataset.id;
+    btn.classList.remove('selected');
+    
+    if (choiceId === currentQuiz.answer_id) {
+      btn.classList.add('correct');
+    } else if (choiceId === selectedAnswer && !result.correct) {
+      btn.classList.add('incorrect');
+    }
+  });
+  
+  // 결과 표시
+  if (result.correct) {
+    celebration.textContent = '🎉';
+    resultTitle.textContent = '정답입니다!';
+    resultTitle.style.color = 'var(--success)';
+  } else {
+    celebration.textContent = '💪';
+    resultTitle.textContent = '아쉽지만 틀렸어요';
+    resultTitle.style.color = 'var(--warning)';
+  }
+  
+  resultText.textContent = result.explain;
+  xpBonus.textContent = result.correct ? `+${currentQuiz.xp_bonus || 2} XP 보너스!` : '';
+  
+  quizResult.style.display = 'block';
+  quizResult.scrollIntoView({ behavior: 'smooth' });
+}
+
+continueBtn.addEventListener('click', () => {
+  location.href = '/chat.html';
+});
+
+// 페이지 로드 시 퀴즈 로드
+loadQuiz();
+</script>
+</body>
+</html>

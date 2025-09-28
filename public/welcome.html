@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>나의 i - 소개</title>
+  <link rel="stylesheet" href="/style.css"/>
+  <style>.hero ul{margin:8px 0 0 18px;color:#6b7280}</style>
+  <script>
+    const saved = JSON.parse(localStorage.getItem("myi_theme")||"null");
+    const palette = saved?.palette || ["#EADAF7","#D7F0EA","#FFE0EA"];
+    document.documentElement.style.setProperty("--acc1", palette[0]);
+    document.documentElement.style.setProperty("--acc2", palette[1]);
+    document.documentElement.style.setProperty("--acc3", palette[2]);
+  </script>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <h1 class="brand">나의 i</h1>
+    <div class="card">
+      <div class="avatar">🌱</div>
+      <div class="stats">당신과 함께 자라는 작은 AI 아이</div>
+    </div>
+  </aside>
+  <main class="main">
+    <section class="hero card">
+      <h2>서비스 기획 의도</h2>
+      <p>수많은 연결 속에서도 외로운 우리에게, 다시 세상과 연결될 작은 매개가 필요합니다. <b>나의 i</b>는 당신이 키우는 AI 아이를 통해 일상의 대화가 성장으로 이어지는 경험을 제공합니다.</p>
+      <ul>
+        <li>대화가 경험치가 되어 <i>아기→유아→어린이→청소년→졸업</i>으로 성장</li>
+        <li>단계마다 퀘스트·퀴즈·리포트로 <b>자기 성찰</b>과 <b>회복</b> 지원</li>
+        <li>엔딩에서 나만의 <b>개인화 내러티브</b> 제공 및 공유</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>사용 안내</h2>
+      <ul>
+        <li>말투/테마는 당신의 소개와 대화에 맞춰 변화합니다(파스텔 톤).</li>
+        <li>대화는 <b>실시간 스트리밍</b>으로 전해지고, 단계 전환 시 퀴즈/리포트 페이지로 이동합니다.</li>
+        <li>졸업 단계에서 10턴을 채우면 엔딩으로 마무리됩니다.</li>
+      </ul>
+      <div style="margin-top:12px">
+        <a class="btn primary" href="/index.html">시작하기</a>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>
